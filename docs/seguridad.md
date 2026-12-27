@@ -44,7 +44,7 @@ Guarda `COLEGAS_SECRET` fuera del repo (`~/colegas-secret.txt`). `.gitignore` ig
 - Entrar o registrarse con una cookie de sesión ya puesta **cierra esa sesión anterior**.
 - **No caducan.** La cookie se renueva como mucho una vez al día. El cron borra las filas con 400 días sin uso, cuya cookie el navegador ya descartó. Un dispositivo perdido se echa con *Pechar nos demais dispositivos*.
 - **Cerrar sesión** borra la fila y caduca la cookie.
-- **Desactivar usuario** (admin o `npm run admin -- disable`) borra sus sesiones y sus suscripciones push. Además, cualquier sesión de un usuario desactivado se rechaza al cargarla.
+- **Desactivar usuario** (admin o `pnpm run admin disable`) borra sus sesiones y sus suscripciones push. Además, cualquier sesión de un usuario desactivado se rechaza al cargarla.
 - **Restaurar una copia** borra todas las sesiones.
 
 ## CSRF y origen

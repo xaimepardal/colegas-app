@@ -1,6 +1,6 @@
-// Graba los GIF del README (docs/gifs/*.gif) contra `npm run dev` con la BD local vacía.
-//   rm -rf apps/api/.wrangler && npm run dev
-//   npm i --no-save playwright && npx playwright install chromium   # una vez
+// Graba los GIF del README (docs/gifs/*.gif) contra `pnpm run dev` con la BD local vacía.
+//   rm -rf apps/api/.wrangler && pnpm run dev
+//   npm i --prefix scripts --no-save playwright && scripts/node_modules/.bin/playwright install chromium   # una vez
 //   node scripts/gifs.mjs [escena…]                                 # requiere ffmpeg
 // Playwright no es dependencia del repo: solo hace falta para regenerar los GIF.
 import { execFileSync } from 'node:child_process';
@@ -133,7 +133,7 @@ async function scroll(page, dy) {
   const ctx = await browser.newContext();
   const res = await verify(ctx, 'ana@example.com');
   await ctx.close();
-  if (!res.ticket) throw new Error('La BD local no está vacía: para `npm run dev`, rm -rf apps/api/.wrangler y vuelve a arrancar.');
+  if (!res.ticket) throw new Error('La BD local no está vacía: para `pnpm run dev`, rm -rf apps/api/.wrangler y vuelve a arrancar.');
 }
 await scene('primer-acceso', null, async (page) => {
   await page.ready('/gl');

@@ -2,7 +2,7 @@
 import LegalLang from '../core/components/LegalLang.astro';
 import App from '../layouts/App.astro';
 
-// Fóra do repo (público): apps/web/.env. `npm run deploy` falla se faltan.
+// Fóra do repo (público): apps/web/.env. `pnpm run deploy` falla se faltan.
 const controller = import.meta.env.PRIVACY_CONTROLLER;
 const email = import.meta.env.PRIVACY_EMAIL;
 if (process.env.REQUIRE_PRIVACY && !(controller && email)) {

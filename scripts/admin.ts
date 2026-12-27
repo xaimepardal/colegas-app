@@ -1,16 +1,16 @@
 // CLI de administración (vía `wrangler d1 execute`). Uso:
-//   npm run admin -- set-email <username> <email> [--local]
+//   pnpm run admin set-email <username> <email> [--local]
 //     Pone el email con el que entra (cuentas sin email o que perdieron el suyo), cierra sus sesiones y borra sus passkeys.
-//   npm run admin -- make-admin <username> [--local]   Da el rol de admin.
-//   npm run admin -- disable <username> [--local]      Desactiva, cierra sus sesiones y borra sus suscripciones push (no si es el último admin activo).
-//   npm run admin -- enable <username> [--local]       Reactiva.
+//   pnpm run admin make-admin <username> [--local]   Da el rol de admin.
+//   pnpm run admin disable <username> [--local]      Desactiva, cierra sus sesiones y borra sus suscripciones push (no si es el último admin activo).
+//   pnpm run admin enable <username> [--local]       Reactiva.
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { normalizeEmail, normalizeUsername, validateEmail, validateUsername } from '@colegas/shared';
 
 const USAGE = `Uso:
-  npm run admin -- set-email <username> <email> [--local]
-  npm run admin -- make-admin|disable|enable <username> [--local]`;
+  pnpm run admin set-email <username> <email> [--local]
+  pnpm run admin make-admin|disable|enable <username> [--local]`;
 const COMMANDS = ['set-email', 'make-admin', 'disable', 'enable'];
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { local: { type: 'boolean', default: false } } });
@@ -24,8 +24,8 @@ const username = normalizeUsername(rawUsername);
 
 function d1(sql: string): Record<string, unknown>[] {
   const out = execFileSync(
-    'npx',
-    ['wrangler', 'd1', 'execute', 'colegas-app-eu', values.local ? '--local' : '--remote', '--config', 'apps/api/wrangler.jsonc', '--json', '--command', sql],
+    'pnpm',
+    ['exec', 'wrangler', 'd1', 'execute', 'colegas-app-eu', values.local ? '--local' : '--remote', '--config', 'apps/api/wrangler.jsonc', '--json', '--command', sql],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
   );
   return (JSON.parse(out) as { results: Record<string, unknown>[] }[]).flatMap((r) => r.results);
@@ -40,7 +40,7 @@ const id = Number(user.id);
 
 if (command === 'make-admin') {
   d1(`UPDATE users SET is_admin = 1 WHERE id = ${id}`);
-  console.log(`${username} es admin${user.disabled_at ? ' (pero está desactivado: npm run admin -- enable)' : ''}.`);
+  console.log(`${username} es admin${user.disabled_at ? ' (pero está desactivado: pnpm run admin enable)' : ''}.`);
 } else if (command === 'enable') {
   d1(`UPDATE users SET disabled_at = NULL WHERE id = ${id}`);
   console.log(`${username} reactivado.`);

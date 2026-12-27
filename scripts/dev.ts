@@ -10,15 +10,15 @@ if (!existsSync('apps/api/.dev.vars')) {
 }
 // wrangler exige que exista el directorio de assets; en desarrollo las páginas las sirve astro dev.
 mkdirSync('apps/web/dist', { recursive: true });
-execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'colegas-app-eu', '--local', ...config], { stdio: 'inherit' });
+execFileSync('pnpm', ['exec', 'wrangler', 'd1', 'migrations', 'apply', 'colegas-app-eu', '--local', ...config], { stdio: 'inherit' });
 
 startMailServer();
 const mail = ['--var', 'RESEND_API_KEY:dev', '--var', `RESEND_API_URL:http://127.0.0.1:${MAIL_PORT}`, '--var', `AI_URL:http://127.0.0.1:${MAIL_PORT}/ai`,
   '--var', `GITHUB_RELEASES_URL:http://127.0.0.1:${MAIL_PORT}/releases`];
 // --local: el binding AI siempre es remoto y pediría iniciar sesión en Cloudflare.
 const procs = [
-  spawn('npx', ['wrangler', 'dev', '--local', '--port', '8787', '--infer-origin-from-routes=false', ...mail, ...config], { stdio: 'inherit' }),
-  spawn('npm', ['run', 'dev', '-w', '@colegas/web'], { stdio: 'inherit' }),
+  spawn('pnpm', ['exec', 'wrangler', 'dev', '--local', '--port', '8787', '--infer-origin-from-routes=false', ...mail, ...config], { stdio: 'inherit' }),
+  spawn('pnpm', ['--filter', '@colegas/web', 'run', 'dev'], { stdio: 'inherit' }),
 ];
 
 const stop = () => {
