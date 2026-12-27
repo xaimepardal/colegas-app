@@ -9,12 +9,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - run: npm run build
+          cache: pnpm
+      - run: pnpm install
+      - run: pnpm run check
+      - run: pnpm run build
       # Solo comprueba que el Worker compila; no despliega.
-      - run: npx wrangler deploy --dry-run --config apps/api/wrangler.jsonc --outdir /tmp/wrangler-dry-run
+      - run: pnpm wrangler deploy --dry-run --config apps/api/wrangler.jsonc --outdir /tmp/wrangler-dry-run

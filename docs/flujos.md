@@ -313,9 +313,9 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  DEV[git push] --> CI[GitHub Actions:<br/>npm ci · check · build ·<br/>wrangler deploy --dry-run]
-  DEV -. manual .-> MIG[npm run db:migrate:remote]
-  MIG --> DEP[npm run deploy<br/>astro build + wrangler deploy]
+  DEV[git push] --> CI[GitHub Actions:<br/>pnpm install · check · build ·<br/>wrangler deploy --dry-run]
+  DEV -. manual .-> MIG[pnpm run db:migrate:remote]
+  MIG --> DEP[pnpm run deploy<br/>astro build + wrangler deploy]
   DEP --> CF[(Cloudflare)]
 ```
 
