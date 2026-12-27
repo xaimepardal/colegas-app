@@ -2,7 +2,7 @@
 
 Colegas corre en un único Worker: `/api/*` lo atiende `apps/api/src/worker.ts`; el resto lo sirve Workers Static Assets desde `apps/web/dist`. Los datos viven en D1. Todo cabe en el plan gratuito y queda en `https://colegasapp.com` (`routes` en `apps/api/wrangler.jsonc`). `workers_dev: false`: no responde en `*.workers.dev`.
 
-Toda orden de `wrangler` se ejecuta desde la raíz del repo con `--config apps/api/wrangler.jsonc` (los scripts de npm ya lo incluyen).
+Toda orden de `wrangler` se ejecuta desde la raíz del repo con `--config apps/api/wrangler.jsonc` (los scripts de pnpm ya lo incluyen).
 
 ## 1. Primer despliegue
 
@@ -30,8 +30,8 @@ El dominio de `routes` tiene que ser una zona de la cuenta: `wrangler deploy` cr
 | `RESEND_API_KEY` | `wrangler secret put` | Envío de los emails de acceso. Sin ella solo se entra con passkey o con la sesión ya abierta (503 `email_unavailable`). |
 | `MAIL_FROM` | `vars` en `apps/api/wrangler.jsonc` | Remitente, de un dominio verificado en Resend. |
 | `APP_ORIGIN` | `vars` en `apps/api/wrangler.jsonc` | Origen público, para los enlaces de los correos a los administradores (regla 40). Vacía = no se envían. |
-| `PRIVACY_CONTROLLER`, `PRIVACY_EMAIL` | `apps/web/.env` | Responsable y contacto de `/privacidade`, `/condicions` y `/eliminar-conta`. Se leen al compilar; sin ellas `npm run deploy` falla. |
-| `VAPID_PUBLIC_KEY` | `vars` en `apps/api/wrangler.jsonc` | Clave pública VAPID (de `npm run vapid`). Vacía = sin push: los avisos solo quedan en el historial y `GET /api/push/public-key` responde 503. |
+| `PRIVACY_CONTROLLER`, `PRIVACY_EMAIL` | `apps/web/.env` | Responsable y contacto de `/privacidade`, `/condicions` y `/eliminar-conta`. Se leen al compilar; sin ellas `pnpm run deploy` falla. |
+| `VAPID_PUBLIC_KEY` | `vars` en `apps/api/wrangler.jsonc` | Clave pública VAPID (de `pnpm run vapid`). Vacía = sin push: los avisos solo quedan en el historial y `GET /api/push/public-key` responde 503. |
 | `VAPID_SUBJECT` | `wrangler secret put VAPID_SUBJECT` | Contacto `mailto:` del JWT VAPID. Secret para que el email no quede en el repo; sin él, `mailto:admin@example.com`. |
 | `VAPID_PRIVATE_KEY` | `wrangler secret put VAPID_PRIVATE_KEY` | Escalar privado del par VAPID. Si se cambia el par, cada dispositivo debe volver a activar los avisos. |
 | `ANDROID_PACKAGE` | `vars` en `apps/api/wrangler.jsonc` | applicationId de la TWA (`/.well-known/assetlinks.json`). |
@@ -43,49 +43,49 @@ El dominio de `routes` tiene que ser una zona de la cuenta: `wrangler deploy` cr
 | URL pública | — | No se configura: se toma del origen de cada petición. |
 | Local | `apps/api/.dev.vars` | Copia de `.dev.vars.example`. No se sube (`.gitignore`). |
 
-Listar secretos: `npx wrangler secret list --config apps/api/wrangler.jsonc`.
+Listar secretos: `pnpm wrangler secret list --config apps/api/wrangler.jsonc`.
 
 ## 3. Actualizar
 
 ```sh
 git pull
-npm ci
-npm run check
-npm run db:migrate:remote    # solo si hay migraciones nuevas en apps/api/migrations/
-npm run deploy
+pnpm install
+pnpm run check
+pnpm run db:migrate:remote    # solo si hay migraciones nuevas en apps/api/migrations/
+pnpm run deploy
 ```
 
 Aplica las migraciones **antes** del deploy: el código nuevo espera el esquema nuevo. Las migraciones solo añaden; nunca se editan las ya aplicadas.
 
-Volver a una versión anterior: `npx wrangler rollback --config apps/api/wrangler.jsonc` (no deshace migraciones de D1).
+Volver a una versión anterior: `pnpm wrangler rollback --config apps/api/wrangler.jsonc` (no deshace migraciones de D1).
 
 ## 4. Mantenimiento
 
 **Copias de seguridad**
 - Desde `/admin` → Copias: crear, descargar (`.json.gz`), restaurar, subir un `.json.gz` y borrar. Se guardan en KV (`BACKUPS`). Automática cada día a las 03:00 de Madrid; se conservan 14 automáticas, 30 manuales y 5 `pre-restore` (la que se crea sola antes de cada restauración), ninguna de más de 30 días. Solo se restauran copias de un esquema compatible ([detalle](datos.md#copias-antiguas)) y de como mucho 20 MB comprimidas y 8 M caracteres descomprimidas. Restaurar reemplaza todas las tablas (salvo las imágenes actuales, que se conservan), vacía `sessions`, `payment_events` y `activity_events` y cierra todas las sesiones. El email y las passkeys actuales se conservan.
-- D1 Time Travel guarda 7 días en el plan gratuito. Restaurar a un momento: `npx wrangler d1 time-travel restore colegas-app-eu --timestamp=<ISO8601> --config apps/api/wrangler.jsonc`.
+- D1 Time Travel guarda 7 días en el plan gratuito. Restaurar a un momento: `pnpm wrangler d1 time-travel restore colegas-app-eu --timestamp=<ISO8601> --config apps/api/wrangler.jsonc`.
 - Copia fuera de Cloudflare (recomendado, p. ej. semanal desde tu homelab con cron):
   ```sh
-  npx wrangler d1 export colegas-app-eu --remote --output backup-$(date +%F).sql --config apps/api/wrangler.jsonc
+  pnpm wrangler d1 export colegas-app-eu --remote --output backup-$(date +%F).sql --config apps/api/wrangler.jsonc
   ```
   Guarda `COLEGAS_SECRET` aparte: sin él no se pueden leer las VPN, y con la copia y el secreto juntos cualquiera puede descifrarlas.
 
 **Email perdido**: un admin lo cambia en `/admin` → Usuarios. Si es el único admin:
 ```sh
-npm run admin -- set-email <username> <email>
+pnpm run admin set-email <username> <email>
 ```
 Cierra sus sesiones y borra sus passkeys.
 
 **Administradores y cuentas** (añade `--local` para la D1 local):
 ```sh
-npm run admin -- make-admin <username>     # da el rol de admin
-npm run admin -- disable <username>        # desactiva y cierra sus sesiones (no si es el último admin activo)
-npm run admin -- enable <username>
+pnpm run admin make-admin <username>     # da el rol de admin
+pnpm run admin disable <username>        # desactiva y cierra sus sesiones (no si es el último admin activo)
+pnpm run admin enable <username>
 ```
 
-**Logs en vivo**: `npx wrangler tail --config apps/api/wrangler.jsonc`.
+**Logs en vivo**: `pnpm wrangler tail --config apps/api/wrangler.jsonc`.
 
-**Consultas manuales**: `npx wrangler d1 execute colegas-app-eu --remote --command "SELECT id, username FROM users" --config apps/api/wrangler.jsonc`.
+**Consultas manuales**: `pnpm wrangler d1 execute colegas-app-eu --remote --command "SELECT id, username FROM users" --config apps/api/wrangler.jsonc`.
 
 ## 5. Límites del plan gratuito
 

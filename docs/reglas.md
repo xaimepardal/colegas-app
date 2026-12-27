@@ -66,7 +66,7 @@ Solo se envía a servicios push permitidos (FCM, Mozilla, Apple, Windows; https:
 
 ## 18. Administradores de la app
 
-Usuarios con `is_admin`. El **primer usuario registrado** es admin; más admins desde el panel o con `npm run admin -- make-admin <username>`. Siempre debe quedar al menos un admin activo, y un admin no puede desactivarse ni quitarse el rol a sí mismo.
+Usuarios con `is_admin`. El **primer usuario registrado** es admin; más admins desde el panel o con `pnpm run admin make-admin <username>`. Siempre debe quedar al menos un admin activo, y un admin no puede desactivarse ni quitarse el rol a sí mismo.
 
 ## 19. Alcance del admin
 
@@ -112,7 +112,7 @@ El precio de un producto se guarda por tramos (`product_prices`: producto, mes d
 
 ## 27. Cuentas
 
-Registro abierto a cualquiera que verifique un email; cada usuario solo gestiona lo suyo. Se entra con un email que lleva **código de 6 cifras y enlace** (10 min, un solo uso, 5 intentos; el enlace abre `/acceso` y siempre pide confirmar) o con **passkey**. Sin contraseñas ni PIN. Envío con Resend (gratis, 100 al día): como mucho 90 códigos al día (60 para emails sin cuenta), 20 por IP y 5 por email y hora. Si alguien pierde su email, se lo cambia un admin o `npm run admin -- set-email`.
+Registro abierto a cualquiera que verifique un email; cada usuario solo gestiona lo suyo. Se entra con un email que lleva **código de 6 cifras y enlace** (10 min, un solo uso, 5 intentos; el enlace abre `/acceso` y siempre pide confirmar) o con **passkey**. Sin contraseñas ni PIN. Envío con Resend (gratis, 100 al día): como mucho 90 códigos al día (60 para emails sin cuenta), 20 por IP y 5 por email y hora. Si alguien pierde su email, se lo cambia un admin o `pnpm run admin set-email`.
 
 ## 28. Desde cuándo no paga
 

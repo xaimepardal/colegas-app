@@ -259,31 +259,31 @@ Admins are notified when users or total space reach 90%.
 
 ## Deploy to Cloudflare
 
-It fits in the free plan. You need Node 26, a Cloudflare account with your domain, [R2 enabled](https://dash.cloudflare.com/?to=/:account/r2) (it asks for a card but doesn't charge) and a [Resend](https://resend.com) account with the domain verified ([steps](docs/cloudflare.md#email-resend-gratis-100-al-día), in Spanish).
+It fits in the free plan. You need Node 26, [pnpm](https://pnpm.io), a Cloudflare account with your domain, [R2 enabled](https://dash.cloudflare.com/?to=/:account/r2) (it asks for a card but doesn't charge) and a [Resend](https://resend.com) account with the domain verified ([steps](docs/cloudflare.md#email-resend-gratis-100-al-día), in Spanish).
 
 **1. Resources in the EU** (the jurisdiction can only be chosen on creation). The ids printed by the first two go in `apps/api/wrangler.jsonc`:
 
 ```sh
-git clone https://github.com/xaimepardal/colegas-app.git && cd colegas-app && npm ci
-npx wrangler login
-npx wrangler d1 create colegas-app-eu --jurisdiction=eu         # → database_id
-npx wrangler kv namespace create BACKUPS_EU --jurisdiction=eu   # → kv_namespaces.id
-npx wrangler r2 bucket create colegas-app-files-eu --jurisdiction=eu
+git clone https://github.com/xaimepardal/colegas-app.git && cd colegas-app && pnpm install
+pnpm wrangler login
+pnpm wrangler d1 create colegas-app-eu --jurisdiction=eu         # → database_id
+pnpm wrangler kv namespace create BACKUPS_EU --jurisdiction=eu   # → kv_namespaces.id
+pnpm wrangler r2 bucket create colegas-app-files-eu --jurisdiction=eu
 ```
 
-**2. Your own configuration**, also in `apps/api/wrangler.jsonc`: `routes` and `APP_ORIGIN` (your domain, also `site` in `apps/web/astro.config.mjs`), `MAIL_FROM` (a sender on the domain verified in Resend) and `VAPID_PUBLIC_KEY` (the one from `npm run vapid`, or empty for no push).
+**2. Your own configuration**, also in `apps/api/wrangler.jsonc`: `routes` and `APP_ORIGIN` (your domain, also `site` in `apps/web/astro.config.mjs`), `MAIL_FROM` (a sender on the domain verified in Resend) and `VAPID_PUBLIC_KEY` (the one from `pnpm run vapid`, or empty for no push).
 
 **3. Secrets, privacy controller, tables and deployment**:
 
 ```sh
 openssl rand -hex 32 > ~/colegas-secret.txt     # keep it outside the repo
-npx wrangler secret put COLEGAS_SECRET --config apps/api/wrangler.jsonc < ~/colegas-secret.txt   # creates the Worker if it doesn't exist
-npx wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc
-npm run vapid      # optional, push: tells you how to store VAPID_PRIVATE_KEY and VAPID_SUBJECT
+pnpm wrangler secret put COLEGAS_SECRET --config apps/api/wrangler.jsonc < ~/colegas-secret.txt   # creates the Worker if it doesn't exist
+pnpm wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc
+pnpm run vapid      # optional, push: tells you how to store VAPID_PRIVATE_KEY and VAPID_SUBJECT
 # shown in /privacidade; the deployment fails without them (the file isn't committed)
 printf 'PRIVACY_CONTROLLER="Full Name"\nPRIVACY_EMAIL=privacy@example.com\n' > apps/web/.env
-npm run db:migrate:remote
-npm run deploy
+pnpm run db:migrate:remote
+pnpm run deploy
 ```
 
 **Open your domain and sign up straight away**: the first user is the admin.
@@ -291,12 +291,12 @@ npm run deploy
 Redeploy:
 
 ```sh
-git pull && npm ci && npm run check
-npm run db:migrate:remote    # always before deploying (does nothing if there are no new migrations)
-npm run deploy
+git pull && pnpm install && pnpm run check
+pnpm run db:migrate:remote    # always before deploying (does nothing if there are no new migrations)
+pnpm run deploy
 ```
 
-Go back to the previous version of the code: `npx wrangler rollback --config apps/api/wrangler.jsonc` (it doesn't undo migrations). More detail in [docs/cloudflare.md](docs/cloudflare.md).
+Go back to the previous version of the code: `pnpm wrangler rollback --config apps/api/wrangler.jsonc` (it doesn't undo migrations). More detail in [docs/cloudflare.md](docs/cloudflare.md).
 
 ## Android app
 
@@ -315,7 +315,7 @@ keytool -list -v -keystore android.keystore -alias android | grep SHA256
 To hide the URL bar, the Worker serves `/.well-known/assetlinks.json` with the certificate fingerprints: your key's and Google Play's (*Play Console → Test and release → App integrity → App signing*), separated by commas:
 
 ```sh
-npx wrangler secret put ANDROID_CERT_SHA256 --config apps/api/wrangler.jsonc   # AA:BB:…,CC:DD:…
+pnpm wrangler secret put ANDROID_CERT_SHA256 --config apps/api/wrangler.jsonc   # AA:BB:…,CC:DD:…
 ```
 
 **Without Google Play**: upload the signed APK to a [release](https://github.com/xaimepardal/colegas-app/releases); anyone who wants it downloads it and allows installing apps from that source. Your key's fingerprint is enough. The APK doesn't update itself (the content does, since it's the website), and moving to the Play version (a different signature) requires uninstalling it first.
@@ -333,11 +333,11 @@ New versions: `bubblewrap update && bubblewrap build` (bumps the `versionCode`).
 - **Web** (`/admin` → Backups): see [above](#administration-reports-backups-and-settings). A backup of the current state is saved before restoring; afterwards everyone has to sign in again. They don't include images (CPU limit of the free plan); restoring keeps the current ones. No backup is kept for more than 30 days.
 - **Terminal** (full backup):
   ```sh
-  npx wrangler d1 export colegas-app-eu --remote --output colegas-$(date +%F).sql --config apps/api/wrangler.jsonc
+  pnpm wrangler d1 export colegas-app-eu --remote --output colegas-$(date +%F).sql --config apps/api/wrangler.jsonc
   ```
 - **Emergency** (D1 Time Travel, up to 7 days):
   ```sh
-  npx wrangler d1 time-travel restore colegas-app-eu --timestamp=2026-12-09T10:00:00Z --config apps/api/wrangler.jsonc
+  pnpm wrangler d1 time-travel restore colegas-app-eu --timestamp=2026-12-09T10:00:00Z --config apps/api/wrangler.jsonc
   ```
 
 Keep `COLEGAS_SECRET` separate from the backups, for example in a password manager: without it the VPNs in a backup can't be read, and anyone who has both can decrypt them.
@@ -345,9 +345,9 @@ Keep `COLEGAS_SECRET` separate from the backups, for example in a password manag
 ## Command-line administration
 
 ```sh
-npm run admin -- set-email <user> <email>   # also closes their sessions and deletes their passkeys
-npm run admin -- make-admin <user>
-npm run admin -- disable|enable <user>
+pnpm run admin set-email <user> <email>   # also closes their sessions and deletes their passkeys
+pnpm run admin make-admin <user>
+pnpm run admin disable|enable <user>
 ```
 
 `--local` acts on the development database. All of this can also be done from `/admin`.
@@ -356,24 +356,24 @@ npm run admin -- disable|enable <user>
 
 ### Run locally
 
-`wrangler dev` simulates Workers, D1, KV and R2 locally (miniflare): no `wrangler login` or account needed. Requires Node 26 (`nvm install` reads `.nvmrc`).
+`wrangler dev` simulates Workers, D1, KV and R2 locally (miniflare): no `wrangler login` or account needed. Requires Node 26 (`nvm install` reads `.nvmrc`) and pnpm (`npm i -g pnpm`).
 
 ```sh
 git clone https://github.com/xaimepardal/colegas-app.git && cd colegas-app
-npm ci
+pnpm install
 cp apps/api/.dev.vars.example apps/api/.dev.vars
 sed -i "s/^COLEGAS_SECRET=.*/COLEGAS_SECRET=$(openssl rand -hex 32)/" apps/api/.dev.vars   # macOS: sed -i ''
-npm run dev          # local migrations + API :8787 + web :4321 with hot reload
+pnpm run dev          # local migrations + API :8787 + web :4321 with hot reload
 ```
 
-Open http://localhost:4321 and sign up: you're the admin. To try it as someone else, sign up with another email in a private window. Emails aren't sent: they're printed in the `npm run dev` console.
+Open http://localhost:4321 and sign up: you're the admin. To try it as someone else, sign up with another email in a private window. Emails aren't sent: they're printed in the `pnpm run dev` console.
 
 | To… | Do… |
 |---|---|
 | Have debts without waiting months | Subscription page → *Add previous months* |
 | Run the cron (charges, notifications, backup) | `curl http://localhost:8787/cdn-cgi/local/scheduled` |
-| Try push notifications | `npm run vapid`, paste the keys into `apps/api/.dev.vars` and restart; turn on notifications in the profile (push works on `localhost`) |
-| Test as in production (service worker and `_headers`, a single port) | `npm run build && npx wrangler dev --local --infer-origin-from-routes=false --config apps/api/wrangler.jsonc` → :8787 |
+| Try push notifications | `pnpm run vapid`, paste the keys into `apps/api/.dev.vars` and restart; turn on notifications in the profile (push works on `localhost`) |
+| Test as in production (service worker and `_headers`, a single port) | `pnpm run build && pnpm wrangler dev --local --infer-origin-from-routes=false --config apps/api/wrangler.jsonc` → :8787 |
 | Start from scratch | `rm -rf apps/api/.wrangler/state` |
 | Not send wrangler telemetry | `export WRANGLER_SEND_METRICS=false` |
 
@@ -391,12 +391,12 @@ A module only imports from the core, the contracts and itself; a test checks thi
 ### Tests
 
 ```sh
-npm run check                                            # typecheck and all tests
+pnpm run check                                            # typecheck and all tests
 node --test apps/api/src/modules/pots/pots.test.ts       # a single file
-npm run build                                            # also fails if a translation is missing or unused
+pnpm run build                                            # also fails if a translation is missing or unused
 ```
 
-The API tests call `createApp().fetch()` with an in-memory D1: they don't need `npm run dev`.
+The API tests call `createApp().fetch()` with an in-memory D1: they don't need `pnpm run dev`.
 
 ### Common changes
 
@@ -408,15 +408,15 @@ The API tests call `createApp().fetch()` with an in-memory D1: they don't need `
 
 ### Contributing
 
-Branch from `main` and open a pull request. CI runs `npm run check`, the build and a dry-run deployment. The repo is public: no personal data or secrets.
+Branch from `main` and open a pull request. CI runs `pnpm run check`, the build and a dry-run deployment. The repo is public: no personal data or secrets.
 
 ### README GIFs
 
-[`scripts/gifs.mjs`](scripts/gifs.mjs) records them with Playwright against `npm run dev` with an empty database (requires `ffmpeg`). All three READMEs share them:
+[`scripts/gifs.mjs`](scripts/gifs.mjs) records them with Playwright against `pnpm run dev` with an empty database (requires `ffmpeg`). All three READMEs share them:
 
 ```sh
-rm -rf apps/api/.wrangler/state && npm run dev
-npm i --no-save playwright && npx playwright install chromium
+rm -rf apps/api/.wrangler/state && pnpm run dev
+npm i --prefix scripts --no-save playwright && scripts/node_modules/.bin/playwright install chromium
 node scripts/gifs.mjs              # all of them; or just some: node scripts/gifs.mjs pagos vpn
 node scripts/landing.mjs           # landing page images (apps/web/public/landing), also with an empty database
 ```

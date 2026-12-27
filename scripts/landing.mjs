@@ -1,12 +1,13 @@
 // Genera las imágenes de la portada (apps/web/public/landing/): captura de un bote y vista previa al compartir, en los tres idiomas.
-//   rm -rf apps/api/.wrangler && npm run dev
+//   rm -rf apps/api/.wrangler && pnpm run dev
 //   node scripts/landing.mjs      # Playwright como en gifs.mjs; sharp viene con Astro
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 import { TERMS_VERSION } from '../packages/shared/src/core/moderation.ts';
 
-const sharp = createRequire(import.meta.url)('sharp');
+const web = createRequire(new URL('../apps/web/package.json', import.meta.url));
+const sharp = createRequire(web.resolve('astro/package.json'))('sharp');
 const BASE = process.env.BASE_URL ?? 'http://localhost:4321';
 const OUT = 'apps/web/public/landing';
 
@@ -35,7 +36,7 @@ async function register(username, locale = 'es-ES') {
   const { challenge } = await api(ctx, 'POST', '/api/auth/email/start', { email });
   const { text } = await (await fetch(`http://127.0.0.1:8788/?to=${email}`)).json();
   const { ticket } = await api(ctx, 'POST', '/api/auth/email/verify', { challenge, code: /\d{6}/.exec(text)[0] });
-  if (!ticket) throw new Error('La BD local no está vacía: para `npm run dev`, rm -rf apps/api/.wrangler y vuelve a arrancar.');
+  if (!ticket) throw new Error('La BD local no está vacía: para `pnpm run dev`, rm -rf apps/api/.wrangler y vuelve a arrancar.');
   await api(ctx, 'POST', '/api/auth/register', { username, ticket, terms: TERMS_VERSION });
   return ctx;
 }

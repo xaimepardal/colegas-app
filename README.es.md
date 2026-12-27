@@ -259,31 +259,31 @@ Los administradores reciben un aviso cuando los usuarios o el espacio total lleg
 
 ## Desplegar en Cloudflare
 
-Cabe en el plan gratuito. Hacen falta Node 26, una cuenta de Cloudflare con tu dominio, [R2 activado](https://dash.cloudflare.com/?to=/:account/r2) (pide tarjeta, no cobra) y una cuenta de [Resend](https://resend.com) con el dominio verificado ([pasos](docs/cloudflare.md#email-resend-gratis-100-al-día)).
+Cabe en el plan gratuito. Hacen falta Node 26, [pnpm](https://pnpm.io), una cuenta de Cloudflare con tu dominio, [R2 activado](https://dash.cloudflare.com/?to=/:account/r2) (pide tarjeta, no cobra) y una cuenta de [Resend](https://resend.com) con el dominio verificado ([pasos](docs/cloudflare.md#email-resend-gratis-100-al-día)).
 
 **1. Recursos en la UE** (la jurisdicción solo se elige al crearlos). Los ids que imprimen los dos primeros van en `apps/api/wrangler.jsonc`:
 
 ```sh
-git clone https://github.com/xaimepardal/colegas-app.git && cd colegas-app && npm ci
-npx wrangler login
-npx wrangler d1 create colegas-app-eu --jurisdiction=eu         # → database_id
-npx wrangler kv namespace create BACKUPS_EU --jurisdiction=eu   # → kv_namespaces.id
-npx wrangler r2 bucket create colegas-app-files-eu --jurisdiction=eu
+git clone https://github.com/xaimepardal/colegas-app.git && cd colegas-app && pnpm install
+pnpm wrangler login
+pnpm wrangler d1 create colegas-app-eu --jurisdiction=eu         # → database_id
+pnpm wrangler kv namespace create BACKUPS_EU --jurisdiction=eu   # → kv_namespaces.id
+pnpm wrangler r2 bucket create colegas-app-files-eu --jurisdiction=eu
 ```
 
-**2. Configuración propia**, también en `apps/api/wrangler.jsonc`: `routes` y `APP_ORIGIN` (tu dominio, también `site` en `apps/web/astro.config.mjs`), `MAIL_FROM` (remitente del dominio verificado en Resend) y `VAPID_PUBLIC_KEY` (la de `npm run vapid`, o vacía para no tener push).
+**2. Configuración propia**, también en `apps/api/wrangler.jsonc`: `routes` y `APP_ORIGIN` (tu dominio, también `site` en `apps/web/astro.config.mjs`), `MAIL_FROM` (remitente del dominio verificado en Resend) y `VAPID_PUBLIC_KEY` (la de `pnpm run vapid`, o vacía para no tener push).
 
 **3. Secretos, responsable de la privacidad, tablas y despliegue**:
 
 ```sh
 openssl rand -hex 32 > ~/colegas-secret.txt     # guárdalo fuera del repo
-npx wrangler secret put COLEGAS_SECRET --config apps/api/wrangler.jsonc < ~/colegas-secret.txt   # crea el Worker si no existe
-npx wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc
-npm run vapid      # opcional, push: dice cómo guardar VAPID_PRIVATE_KEY y VAPID_SUBJECT
+pnpm wrangler secret put COLEGAS_SECRET --config apps/api/wrangler.jsonc < ~/colegas-secret.txt   # crea el Worker si no existe
+pnpm wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc
+pnpm run vapid      # opcional, push: dice cómo guardar VAPID_PRIVATE_KEY y VAPID_SUBJECT
 # salen en /privacidade; sin ellos el despliegue falla (el archivo no va al repo)
 printf 'PRIVACY_CONTROLLER="Nombre Apellidos"\nPRIVACY_EMAIL=privacy@example.com\n' > apps/web/.env
-npm run db:migrate:remote
-npm run deploy
+pnpm run db:migrate:remote
+pnpm run deploy
 ```
 
 **Entra en tu dominio y regístrate enseguida**: el primero es el admin.
@@ -291,12 +291,12 @@ npm run deploy
 Redesplegar:
 
 ```sh
-git pull && npm ci && npm run check
-npm run db:migrate:remote    # siempre antes del deploy (no hace nada si no hay migraciones nuevas)
-npm run deploy
+git pull && pnpm install && pnpm run check
+pnpm run db:migrate:remote    # siempre antes del deploy (no hace nada si no hay migraciones nuevas)
+pnpm run deploy
 ```
 
-Volver a la versión anterior del código: `npx wrangler rollback --config apps/api/wrangler.jsonc` (no deshace migraciones). Más detalle en [docs/cloudflare.md](docs/cloudflare.md).
+Volver a la versión anterior del código: `pnpm wrangler rollback --config apps/api/wrangler.jsonc` (no deshace migraciones). Más detalle en [docs/cloudflare.md](docs/cloudflare.md).
 
 ## App Android
 
@@ -315,7 +315,7 @@ keytool -list -v -keystore android.keystore -alias android | grep SHA256
 Para que no salga la barra de URL, el Worker sirve `/.well-known/assetlinks.json` con las huellas del certificado: la de tu clave y la de Google Play (*Play Console → Prueba y publicación → Integridad de la app → Firma de apps*), separadas por comas:
 
 ```sh
-npx wrangler secret put ANDROID_CERT_SHA256 --config apps/api/wrangler.jsonc   # AA:BB:…,CC:DD:…
+pnpm wrangler secret put ANDROID_CERT_SHA256 --config apps/api/wrangler.jsonc   # AA:BB:…,CC:DD:…
 ```
 
 **Sin Google Play**: sube el APK firmado a una [release](https://github.com/xaimepardal/colegas-app/releases) y quien la quiera lo descarga y permite instalar apps de ese origen. Basta con la huella de tu clave. El APK no se actualiza solo (el contenido sí, que es la web), y para pasar a la versión de Play (otra firma) hay que desinstalarla antes.
@@ -333,11 +333,11 @@ Nuevas versiones: `bubblewrap update && bubblewrap build` (sube el `versionCode`
 - **Web** (`/admin` → Copias): ver [arriba](#administración-denuncias-copias-y-ajustes). Antes de restaurar se guarda una copia del estado actual; después todos vuelven a entrar. No incluyen imágenes (límite de CPU del plan gratuito); al restaurar se conservan las actuales. Ninguna se guarda más de 30 días.
 - **Terminal** (copia completa):
   ```sh
-  npx wrangler d1 export colegas-app-eu --remote --output colegas-$(date +%F).sql --config apps/api/wrangler.jsonc
+  pnpm wrangler d1 export colegas-app-eu --remote --output colegas-$(date +%F).sql --config apps/api/wrangler.jsonc
   ```
 - **Emergencia** (D1 Time Travel, hasta 7 días):
   ```sh
-  npx wrangler d1 time-travel restore colegas-app-eu --timestamp=2026-12-09T10:00:00Z --config apps/api/wrangler.jsonc
+  pnpm wrangler d1 time-travel restore colegas-app-eu --timestamp=2026-12-09T10:00:00Z --config apps/api/wrangler.jsonc
   ```
 
 Guarda `COLEGAS_SECRET` aparte de las copias, por ejemplo en un gestor de contraseñas: sin él, las VPN de una copia no se pueden leer, y quien tenga las dos cosas puede descifrarlas.
@@ -345,9 +345,9 @@ Guarda `COLEGAS_SECRET` aparte de las copias, por ejemplo en un gestor de contra
 ## Administración por terminal
 
 ```sh
-npm run admin -- set-email <usuario> <email>   # también cierra sus sesiones y borra sus passkeys
-npm run admin -- make-admin <usuario>
-npm run admin -- disable|enable <usuario>
+pnpm run admin set-email <usuario> <email>   # también cierra sus sesiones y borra sus passkeys
+pnpm run admin make-admin <usuario>
+pnpm run admin disable|enable <usuario>
 ```
 
 `--local` actúa sobre la base de datos de desarrollo. Todo esto también se hace desde `/admin`.
@@ -356,24 +356,24 @@ npm run admin -- disable|enable <usuario>
 
 ### Arrancar en local
 
-`wrangler dev` simula Workers, D1, KV y R2 en local (miniflare): no hace falta `wrangler login` ni cuenta. Requiere Node 26 (`nvm install` lee `.nvmrc`).
+`wrangler dev` simula Workers, D1, KV y R2 en local (miniflare): no hace falta `wrangler login` ni cuenta. Requiere Node 26 (`nvm install` lee `.nvmrc`) y pnpm (`npm i -g pnpm`).
 
 ```sh
 git clone https://github.com/xaimepardal/colegas-app.git && cd colegas-app
-npm ci
+pnpm install
 cp apps/api/.dev.vars.example apps/api/.dev.vars
 sed -i "s/^COLEGAS_SECRET=.*/COLEGAS_SECRET=$(openssl rand -hex 32)/" apps/api/.dev.vars   # macOS: sed -i ''
-npm run dev          # migraciones locales + API :8787 + web :4321 con recarga en caliente
+pnpm run dev          # migraciones locales + API :8787 + web :4321 con recarga en caliente
 ```
 
-Abre http://localhost:4321 y regístrate: eres el admin. Para probar como otra persona, regístrate con otro email en una ventana privada. Los emails no se envían: salen en la consola de `npm run dev`.
+Abre http://localhost:4321 y regístrate: eres el admin. Para probar como otra persona, regístrate con otro email en una ventana privada. Los emails no se envían: salen en la consola de `pnpm run dev`.
 
 | Para… | Haz… |
 |---|---|
 | Tener deudas sin esperar meses | En el detalle → *Añadir meses anteriores* |
 | Ejecutar el cron (cargos, avisos, copia) | `curl http://localhost:8787/cdn-cgi/local/scheduled` |
-| Probar los avisos push | `npm run vapid`, pega las claves en `apps/api/.dev.vars` y reinicia; activa los avisos en el perfil (push funciona en `localhost`) |
-| Probar como en producción (service worker y `_headers`, un solo puerto) | `npm run build && npx wrangler dev --local --infer-origin-from-routes=false --config apps/api/wrangler.jsonc` → :8787 |
+| Probar los avisos push | `pnpm run vapid`, pega las claves en `apps/api/.dev.vars` y reinicia; activa los avisos en el perfil (push funciona en `localhost`) |
+| Probar como en producción (service worker y `_headers`, un solo puerto) | `pnpm run build && pnpm wrangler dev --local --infer-origin-from-routes=false --config apps/api/wrangler.jsonc` → :8787 |
 | Empezar de cero | `rm -rf apps/api/.wrangler/state` |
 | No enviar telemetría de wrangler | `export WRANGLER_SEND_METRICS=false` |
 
@@ -391,12 +391,12 @@ Un módulo solo importa del núcleo, de los contratos y de sí mismo; lo comprue
 ### Tests
 
 ```sh
-npm run check                                            # typecheck y todos los tests
+pnpm run check                                            # typecheck y todos los tests
 node --test apps/api/src/modules/pots/pots.test.ts       # solo un archivo
-npm run build                                            # también falla si falta o sobra una traducción
+pnpm run build                                            # también falla si falta o sobra una traducción
 ```
 
-Los de la API llaman a `createApp().fetch()` con un D1 en memoria: no necesitan `npm run dev`.
+Los de la API llaman a `createApp().fetch()` con un D1 en memoria: no necesitan `pnpm run dev`.
 
 ### Cambios habituales
 
@@ -408,15 +408,15 @@ Los de la API llaman a `createApp().fetch()` con un D1 en memoria: no necesitan 
 
 ### Contribuir
 
-Rama desde `main` y pull request. La CI ejecuta `npm run check`, el build y un despliegue en seco. El repo es público: nada de datos personales ni secretos.
+Rama desde `main` y pull request. La CI ejecuta `pnpm run check`, el build y un despliegue en seco. El repo es público: nada de datos personales ni secretos.
 
 ### GIFs del README
 
-Los graba [`scripts/gifs.mjs`](scripts/gifs.mjs) con Playwright contra `npm run dev` con la BD vacía (requiere `ffmpeg`). Los tres README los comparten:
+Los graba [`scripts/gifs.mjs`](scripts/gifs.mjs) con Playwright contra `pnpm run dev` con la BD vacía (requiere `ffmpeg`). Los tres README los comparten:
 
 ```sh
-rm -rf apps/api/.wrangler/state && npm run dev
-npm i --no-save playwright && npx playwright install chromium
+rm -rf apps/api/.wrangler/state && pnpm run dev
+npm i --prefix scripts --no-save playwright && scripts/node_modules/.bin/playwright install chromium
 node scripts/gifs.mjs              # todos; o solo algunos: node scripts/gifs.mjs pagos vpn
 node scripts/landing.mjs           # imágenes de la portada (apps/web/public/landing), también con la BD vacía
 ```
