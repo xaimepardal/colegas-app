@@ -120,7 +120,7 @@ Añadir un módulo:
 ## Decisiones técnicas
 
 - **TypeScript, HTML y CSS sin frameworks**, ni de interfaz ni de servidor. Astro es solo el generador estático, sin islas.
-- **Dependencias mínimas**, con versión exacta. Una nueva en ejecución hay que justificarla en el PR; la única hoy es `uqr` (QR).
+- **Dependencias mínimas**, con versión exacta. Una nueva en ejecución hay que justificarla en el PR; la única hoy es `uqr` (QR). [Renovate](../renovate.json5) abre un PR por cada versión nueva.
 - **TypeScript 7** no expone la API del compilador, así que `@astrojs/check` no funciona: la lógica de cliente va en `.ts`, no dentro del `.astro`, y se comprueba con `tsc`.
 - **Tests** con `node --test` sobre `createApp().fetch()` y un adaptador de D1 en `node:sqlite`.
 - **SQL** siempre con sentencias preparadas.

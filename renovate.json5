@@ -1,0 +1,22 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended"],
+  timezone: "Europe/Madrid",
+  assignees: ["xaimepardal"],
+  // sin límite: todas las versiones pendientes tienen su PR
+  prHourlyLimit: 0,
+  prConcurrentLimit: 0,
+  packageRules: [
+    {
+      // pnpm rechaza por defecto las versiones con menos de un día
+      matchDatasources: ["npm"],
+      minimumReleaseAge: "1 day",
+    },
+    {
+      // publican casi a diario: un PR a la semana
+      groupName: "Cloudflare",
+      matchPackageNames: ["wrangler", "@cloudflare/**"],
+      schedule: ["* * * * 1"],
+    },
+  ],
+}
